@@ -1,3 +1,5 @@
+> Backend repository. The matching frontend is in `error-tracking-frontend`.
+
 # Fingerprint — High-Throughput Error Tracking Platform
 
 > **10,000 crashes → 1 issue. Catch every crash, group duplicates, send one alert.**

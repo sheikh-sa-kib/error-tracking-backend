@@ -2,14 +2,13 @@
   "name": "fingerprint",
   "private": true,
   "version": "0.1.0",
-  "description": "Error Tracking SDK & Platform — catch every crash, group duplicates, send one alert",
+  "description": "Error Tracking SDK & Platform \u2014 catch every crash, group duplicates, send one alert",
   "workspaces": [
     "packages/sdk-core",
     "packages/sdk-browser",
     "packages/sdk-node",
     "apps/ingest",
     "apps/worker",
-    "apps/dashboard",
     "apps/example-app",
     "apps/webhook-receiver"
   ],
@@ -20,7 +19,6 @@
     "dev": "concurrently -n ingest,worker,dash -c blue,magenta,green \"npm run dev:ingest\" \"npm run dev:worker\" \"npm run dev:dash\"",
     "dev:ingest": "npm -w apps/ingest run dev",
     "dev:worker": "npm -w apps/worker run dev",
-    "dev:dash": "npm -w apps/dashboard run dev",
     "dev:webhook": "npm -w apps/webhook-receiver run dev",
     "migrate": "npm -w apps/worker run migrate",
     "migrate:down": "npm -w apps/worker run migrate:down",

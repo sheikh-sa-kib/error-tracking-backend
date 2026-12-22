@@ -36,9 +36,9 @@ jobs:
       - run: npm run lint
       - run: npm run migrate
       - run: npm run seed
+      - run: npm -w packages/sdk-core run build && npm -w packages/sdk-node run build
       - run: npm test
       - run: npm run verify:integrity
-      - run: npm -w apps/dashboard run build
 
   docker:
     runs-on: ubuntu-24.04
@@ -46,5 +46,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f apps/worker/Dockerfile -t fingerprint-backend:ci .
-      - run: docker build -f apps/dashboard/Dockerfile -t fingerprint-dashboard:ci .
       - run: cp .env.prod.example .env.prod && docker compose -f compose.prod.yaml --env-file .env.prod config --quiet

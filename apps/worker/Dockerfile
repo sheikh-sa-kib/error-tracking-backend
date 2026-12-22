@@ -8,7 +8,6 @@ COPY packages/sdk-browser/package.json packages/sdk-browser/
 COPY packages/sdk-node/package.json packages/sdk-node/
 COPY apps/ingest/package.json apps/ingest/
 COPY apps/worker/package.json apps/worker/
-COPY apps/dashboard/package.json apps/dashboard/
 COPY apps/example-app/package.json apps/example-app/
 COPY apps/webhook-receiver/package.json apps/webhook-receiver/
 # shortcut: devDependencies kept because the services run TypeScript through tsx; bundle with tsup to slim it

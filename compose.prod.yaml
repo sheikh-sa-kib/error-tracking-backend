@@ -102,23 +102,6 @@ services:
     stop_grace_period: 30s # BullMQ finishes in-flight jobs on SIGTERM
     mem_limit: 384m
 
-  dashboard:
-    build: { context: ., dockerfile: apps/dashboard/Dockerfile }
-    image: fingerprint-dashboard:latest
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: *app-db
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
-    volumes:
-      - artifacts:/app/data/artifacts
-    depends_on:
-      migrate: { condition: service_completed_successfully }
-    networks:
-      internal: {}
-      edge: { aliases: [fingerprint-dashboard] }
-    mem_limit: 384m
-
 volumes:
   pgdata:
   redisdata:
