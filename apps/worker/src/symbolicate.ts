@@ -42,7 +42,8 @@ export class SourceMapCache {
 
   async getOrLoad(
     sha256: string,
-    storagePath: string
+    storagePath: string,
+    content?: string | null
   ): Promise<SourceMapConsumer> {
     const existing = this.cache.get(sha256);
     if (existing) {
@@ -51,7 +52,7 @@ export class SourceMapCache {
     }
 
     // Read and parse source map
-    const rawContent = await fs.readFile(storagePath, 'utf-8');
+    const rawContent = content ?? (await fs.readFile(storagePath, 'utf-8'));
     const rawMap = JSON.parse(rawContent);
     const consumer = await new SourceMapConsumer(rawMap);
 
@@ -173,8 +174,9 @@ export async function symbolicateEvent(
     kind: string;
     sha256: string;
     storage_path: string;
+    content: string | null;
   }>(
-    `SELECT ra.id, ra.name, ra.kind, ra.sha256, ra.storage_path
+    `SELECT ra.id, ra.name, ra.kind, ra.sha256, ra.storage_path, ra.content
      FROM release_artifacts ra
      JOIN releases r ON r.id = ra.release_id
      WHERE r.project_id = $1 AND r.version = $2 AND ra.kind = 'sourcemap'`,
@@ -228,7 +230,8 @@ export async function symbolicateEvent(
       // Load consumer from LRU cache
       const consumer = await cache.getOrLoad(
         matchingArtifact.sha256,
-        matchingArtifact.storage_path
+        matchingArtifact.storage_path,
+        matchingArtifact.content
       );
 
       // Resolve original position. source-map columns are 0-based; stack-trace columns are

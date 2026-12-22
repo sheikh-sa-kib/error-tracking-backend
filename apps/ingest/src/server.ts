@@ -20,6 +20,8 @@ async function main() {
     max: 10,
   });
 
+  pool.on('error', (err) => console.error('[Ingest] idle database connection lost', err.message));
+
   const app = buildApp({ redis, pool });
 
   try {
@@ -33,11 +35,18 @@ async function main() {
     process.exit(1);
   }
 
+  // Hosts with a single free service run the workers inside this process
+  const stopWorker =
+    process.env['RUN_WORKER'] === 'true'
+      ? await (await import('../../worker/src/start.js')).startWorker()
+      : null;
+
   // Graceful shutdown
   const shutdown = async (signal: string) => {
     console.log(`\n[Ingest] Received ${signal}, closing server...`);
     try {
       await app.close();
+      await stopWorker?.();
       await redis.quit();
       await pool.end();
       console.log('[Ingest] Closed all connections cleanly.');

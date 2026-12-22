@@ -2,6 +2,7 @@
 // Atomic conditional-upsert cooldown (Schema §3.8), threshold evaluation,
 // HMAC-SHA256 signed webhook delivery with 3 retries, and 410 Gone auto-disable.
 
+import { isPublicHttpsUrl } from './public-url.js';
 import * as crypto from 'node:crypto';
 import type { Pool } from 'pg';
 import { config } from './config.js';
@@ -221,13 +222,18 @@ export async function deliverWebhook(
   let attempts = 0;
   let lastError = '';
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  // Users choose this URL, so in production it must not point into the host's own network
+  const allowed = process.env['NODE_ENV'] !== 'production' || (await isPublicHttpsUrl(webhookUrl));
+  if (!allowed) lastError = 'Webhook URL must be a public https address';
+
+  for (let attempt = 1; allowed && attempt <= 3; attempt++) {
     attempts = attempt;
     try {
       const res = await fetch(webhookUrl, {
         method: 'POST',
         headers,
         body: bodyStr,
+        redirect: 'manual', // a redirect could lead back to a private address
         signal: AbortSignal.timeout(10_000), // a hanging endpoint must not stall the alert worker
       });
 

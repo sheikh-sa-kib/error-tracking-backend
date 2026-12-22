@@ -46,7 +46,7 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
       defaultJobOptions: {
         attempts: 5,
         backoff: { type: 'exponential', delay: 1000 },
-        removeOnComplete: { age: 3600, count: 10_000 },
+        removeOnComplete: { age: 3600, count: 500 },
         removeOnFail: false,
       },
     });
@@ -118,6 +118,8 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
 
   // ─── Prometheus Metrics ───
   app.get('/metrics', async (_req, reply) => {
+    // Internal counters: not for the public internet
+    if (process.env['NODE_ENV'] === 'production') return reply.code(404).send();
     reply.header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
     return reply.send(metrics.toPrometheusText());
   });
@@ -201,7 +203,7 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
               jobId: e.eventId, // Idempotency: duplicate eventId in flight is ignored
               attempts: 5,
               backoff: { type: 'exponential' as const, delay: 1000 },
-              removeOnComplete: { age: 3600, count: 10_000 },
+              removeOnComplete: { age: 3600, count: 500 },
               removeOnFail: false,
             },
           }));
