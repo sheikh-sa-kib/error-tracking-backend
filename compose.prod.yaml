@@ -1,0 +1,130 @@
+# Postgres and Redis publish NO ports. Redis holds the BullMQ queue, so it persists (AOF everysec):
+# accepted events survive a Redis or worker restart.
+name: fingerprint
+
+x-owner-db: &owner-db postgresql://fingerprint:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/fingerprint
+x-app-db: &app-db postgresql://${APP_DB_USER:-fingerprint_app}:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@postgres:5432/fingerprint
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fingerprint
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: fingerprint
+      APP_DB_USER: ${APP_DB_USER:-fingerprint_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=192MB", "-c", "max_connections=80"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fingerprint -d fingerprint"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    mem_limit: 768m
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # noeviction: a full queue must reject new jobs (ingest answers 503), never silently drop old ones
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    mem_limit: 256m
+
+  migrate:
+    build: &backend { context: ., dockerfile: apps/worker/Dockerfile }
+    image: fingerprint-backend:latest
+    working_dir: /app/apps/worker
+    command: ["node", "--import", "tsx", "src/db/migrate.ts"]
+    environment:
+      DATABASE_URL: *owner-db
+      WEBHOOK_SIGNING_SECRET: unused-by-migrations
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+    restart: "no"
+
+  ingest:
+    build: *backend
+    image: fingerprint-backend:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4200"
+      HOST: 0.0.0.0
+      DATABASE_URL: *app-db
+      REDIS_URL: redis://redis:6379
+      INGEST_RATE_PER_MIN: ${INGEST_RATE_PER_MIN:-600}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4200/readyz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    networks:
+      internal: {}
+      edge: { aliases: [fingerprint-ingest] }
+    mem_limit: 256m
+
+  worker:
+    build: *backend
+    image: fingerprint-backend:latest
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "apps/worker/src/index.ts"]
+    environment:
+      NODE_ENV: production
+      # shortcut: the worker connects as the schema owner because the retention job creates and
+      # drops monthly event partitions (DDL). Split partition maintenance into its own job to tighten it.
+      DATABASE_URL: *owner-db
+      REDIS_URL: redis://redis:6379
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:?set WEBHOOK_SIGNING_SECRET}
+    volumes:
+      - artifacts:/app/data/artifacts
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    networks: [internal]
+    stop_grace_period: 30s # BullMQ finishes in-flight jobs on SIGTERM
+    mem_limit: 384m
+
+  dashboard:
+    build: { context: ., dockerfile: apps/dashboard/Dockerfile }
+    image: fingerprint-dashboard:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *app-db
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+    volumes:
+      - artifacts:/app/data/artifacts
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks:
+      internal: {}
+      edge: { aliases: [fingerprint-dashboard] }
+    mem_limit: 384m
+
+volumes:
+  pgdata:
+  redisdata:
+  artifacts:
+
+networks:
+  internal: {}
+  edge:
+    external: true

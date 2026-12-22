@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "file": "app.4f2a.js",
+  "sources": ["src/components/ProductGrid.tsx"],
+  "sourcesContent": [
+    "export function renderProductGrid(items: { name: string }[]) {\n  return items.map((item) => item.name);\n}\n"
+  ],
+  "names": ["renderProductGrid", "items", "map", "item", "name"],
+  "mappings": "AAAA,OAAO,SAASA,kBAAkBC,KAA8B;AAC9D,SAAOA,MAAMC,IAAI,CAACC,IAAS,IAAKA,KAAKC,IAAI;AAC3C"
+}

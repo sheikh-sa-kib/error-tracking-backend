@@ -1,0 +1,16 @@
+node_modules/
+docs/
+dist/
+.env
+# Runtime data (uploaded artifacts), except the sourcemap fixture the seed points at
+data/
+!/data/
+/data/*
+!/data/artifacts/
+/data/artifacts/*
+!/data/artifacts/acme-web/
+*.log
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo

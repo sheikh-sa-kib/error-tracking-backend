@@ -1,0 +1,41 @@
+{
+  "name": "@fingerprint/browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "size": "size-limit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fingerprint/core": "*"
+  },
+  "devDependencies": {
+    "@size-limit/preset-small-lib": "^11.0.0",
+    "@types/jsdom": "^30.0.0",
+    "jsdom": "^30.0.1",
+    "size-limit": "^11.0.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "size-limit": [
+    {
+      "path": "dist/index.js",
+      "limit": "12 KB",
+      "gzip": true
+    }
+  ]
+}

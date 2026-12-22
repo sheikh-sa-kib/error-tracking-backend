@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fingerprint Example App — Crash Lab</title>
+  <style>
+    :root {
+      --bg: #090a0f;
+      --card: #12151e;
+      --border: #232738;
+      --accent: #ff4757;
+      --accent-hover: #ff6b81;
+      --text: #f1f2f6;
+      --text-muted: #8b92a8;
+      --code-bg: #06070a;
+      --green: #2ed573;
+      --blue: #1e90ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 680px;
+      width: 100%;
+    }
+    .header {
+      margin-bottom: 32px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      background: rgba(255, 71, 87, 0.12);
+      border: 1px solid rgba(255, 71, 87, 0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+    .card-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 540px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    button {
+      background: #181d2a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: #1f2536;
+      border-color: #3b4259;
+      transform: translateY(-1px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    button .btn-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    button .btn-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    button.danger {
+      border-color: rgba(255, 71, 87, 0.3);
+    }
+    button.danger:hover {
+      background: rgba(255, 71, 87, 0.1);
+      border-color: var(--accent);
+    }
+    button.danger .btn-title {
+      color: var(--accent);
+    }
+    button.loop {
+      grid-column: 1 / -1;
+      background: rgba(255, 165, 2, 0.08);
+      border-color: rgba(255, 165, 2, 0.3);
+    }
+    button.loop:hover {
+      background: rgba(255, 165, 2, 0.15);
+      border-color: #ffa502;
+    }
+    button.loop .btn-title {
+      color: #ffa502;
+    }
+    .status-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .status-text {
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--green);
+      margin-right: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">SDK Crash Lab</span>
+      <h1>Fingerprint Testbed</h1>
+      <p class="subtitle">
+        Trigger uncaught errors, promise rejections, timeouts, and tight loops.<br>
+        All errors are captured automatically by <code>@fingerprint/browser</code>.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Simulate Client-Side Failures</div>
+      <div class="grid">
+        <button id="btn-sync" class="danger">
+          <span class="btn-title">Throw Sync Error</span>
+          <span class="btn-desc">window.onerror uncaught throw</span>
+        </button>
+
+        <button id="btn-promise" class="danger">
+          <span class="btn-title">Unhandled Rejection</span>
+          <span class="btn-desc">Promise.reject() without .catch</span>
+        </button>
+
+        <button id="btn-timeout">
+          <span class="btn-title">setTimeout Crash</span>
+          <span class="btn-desc">Uncaught error in timer queue</span>
+        </button>
+
+        <button id="btn-handler">
+          <span class="btn-title">Event Handler Crash</span>
+          <span class="btn-desc">TypeError inside addEventListener</span>
+        </button>
+
+        <button id="btn-loop" class="loop">
+          <span class="btn-title">10,000 Loop Flood (T6.5 Proof)</span>
+          <span class="btn-desc">Throw 10,000 times &rarr; exactly ONE request with repeat_count=10000</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Console & Diagnostics</div>
+      <div class="status-box">
+        <span id="status-line">
+          <span class="dot"></span> SDK Initialized: <code>fp_live_acmeweb_78f1a09b</code>
+        </span>
+        <button id="btn-flush" style="padding: 4px 10px; font-size: 11px;">Flush SDK</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

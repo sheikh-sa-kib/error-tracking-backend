@@ -1,0 +1,50 @@
+name: CI
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-fingerprint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: fp, POSTGRES_PASSWORD: fp, POSTGRES_DB: fingerprint }
+        ports: ["5435:5432"]
+        options: --health-cmd "pg_isready -U fp" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6381:6379"]
+    env:
+      DATABASE_URL: postgres://fp:fp@localhost:5435/fingerprint
+      REDIS_URL: redis://localhost:6381
+      JWT_SECRET: ci-only-jwt-secret-ci-only-jwt-secret
+      WEBHOOK_SIGNING_SECRET: ci-only-webhook-secret-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run migrate
+      - run: npm run seed
+      - run: npm test
+      - run: npm run verify:integrity
+      - run: npm -w apps/dashboard run build
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/worker/Dockerfile -t fingerprint-backend:ci .
+      - run: docker build -f apps/dashboard/Dockerfile -t fingerprint-dashboard:ci .
+      - run: cp .env.prod.example .env.prod && docker compose -f compose.prod.yaml --env-file .env.prod config --quiet
